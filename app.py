@@ -70,16 +70,48 @@ def feature_predict(bundle):
     return price
 
 
+# ---------------------------------------------------------------- 기능 2
+def monthly_payment(principal, annual_rate_pct, years):
+    """원리금 균등상환 월 납입액."""
+    n = int(years * 12)
+    r = annual_rate_pct / 100 / 12
+    if r == 0:
+        return principal / n
+    return principal * r * (1 + r) ** n / ((1 + r) ** n - 1)
+
+
+def feature_loan(bundle):
+    """기능 2: 예측 가격 기준 월 대출 상환액과 소득 대비 부담률을 계산한다."""
+    house = ask_house()
+    price = predict_price(bundle, house)
+    down = ask_float("계약금 비율 (%, 0~90): ", 0, 90)
+    rate = ask_float("대출 연이율 (%): ", 0, 30)
+    years = ask_float("상환 기간 (년, 1~40): ", 1, 40)
+    income = ask_float("본인 연소득 ($): ", 1)
+    loan = price * (1 - down / 100)
+    pay = monthly_payment(loan, rate, years)
+    ratio = pay * 12 / income * 100
+    print(f"\n예상 가격: ${price:,.0f}  /  대출금: ${loan:,.0f}")
+    print(f"월 상환액: ${pay:,.0f}  (총 이자 ${pay * years * 12 - loan:,.0f})")
+    print(f"연소득 대비 상환 부담률: {ratio:.1f}%")
+    if ratio <= 28:
+        print("→ 안정적인 수준입니다.")
+    elif ratio <= 36:
+        print("→ 다소 부담되는 수준입니다.")
+    else:
+        print("→ 부담이 큽니다. 계약금 확대나 기간 조정을 고려하세요.")
+
+
 def main():
     try:
         bundle = joblib.load(MODEL_PATH)
     except FileNotFoundError:
         print("모델 파일이 없습니다. 먼저 `python model.py` 를 실행하세요.")
         return
-    menu = {"1": feature_predict}
+    menu = {"1": feature_predict, "2": feature_loan}
     while True:
         print("\n===== 캘리포니아 주택 구매 도우미 =====")
-        print("1. 주택 가격 예측\n0. 종료")
+        print("1. 주택 가격 예측\n2. 월 대출 상환액 계산\n0. 종료")
         c = input("메뉴 선택: ").strip()
         if c == "0":
             print("종료합니다.")
@@ -87,7 +119,7 @@ def main():
         if c in menu:
             menu[c](bundle)
         else:
-            print("  ! 0 또는 1 을 선택하세요.")
+            print("  ! 0~2 중에서 선택하세요.")
 
 
 if __name__ == "__main__":
