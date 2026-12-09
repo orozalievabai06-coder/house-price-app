@@ -102,16 +102,32 @@ def feature_loan(bundle):
         print("→ 부담이 큽니다. 계약금 확대나 기간 조정을 고려하세요.")
 
 
+# ---------------------------------------------------------------- 기능 3
+def feature_fairness(bundle):
+    """기능 3: 매물 호가를 모델 예측 가격과 비교해 저평가/적정/고평가를 판정한다."""
+    house = ask_house()
+    price = predict_price(bundle, house)
+    asking = ask_float("매물 호가 ($): ", 1)
+    diff = (asking - price) / price * 100
+    print(f"\n모델 예측 가격: ${price:,.0f}  /  호가: ${asking:,.0f}  ({diff:+.1f}%)")
+    if abs(asking - price) <= bundle["rmse"] * 0.5:
+        print("→ 적정 가격입니다.")
+    elif asking < price:
+        print("→ 저평가(싼 편)입니다. 이유가 있는지 확인해 보세요.")
+    else:
+        print("→ 고평가(비싼 편)입니다. 가격 협상을 고려하세요.")
+
+
 def main():
     try:
         bundle = joblib.load(MODEL_PATH)
     except FileNotFoundError:
         print("모델 파일이 없습니다. 먼저 `python model.py` 를 실행하세요.")
         return
-    menu = {"1": feature_predict, "2": feature_loan}
+    menu = {"1": feature_predict, "2": feature_loan, "3": feature_fairness}
     while True:
         print("\n===== 캘리포니아 주택 구매 도우미 =====")
-        print("1. 주택 가격 예측\n2. 월 대출 상환액 계산\n0. 종료")
+        print("1. 주택 가격 예측\n2. 월 대출 상환액 계산\n3. 가격 적정성 평가\n0. 종료")
         c = input("메뉴 선택: ").strip()
         if c == "0":
             print("종료합니다.")
@@ -119,7 +135,7 @@ def main():
         if c in menu:
             menu[c](bundle)
         else:
-            print("  ! 0~2 중에서 선택하세요.")
+            print("  ! 0~3 중에서 선택하세요.")
 
 
 if __name__ == "__main__":
